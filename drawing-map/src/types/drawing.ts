@@ -19,6 +19,14 @@ export interface Drawing {
   pdf_path: string;
   tags: string[];
   geo: GeoLocation | null;
+  autoLocateData?: {
+    lotPlans: string[];
+    parcelCount: number;
+    locatedAt: string;
+    parcels?: Array<Array<Array<[number, number]>>>;
+    method?: 'keyplan' | 'cadastre' | 'manual';
+  };
+  nonSpatial?: boolean;
 }
 
 export type LocatedDrawing = Drawing & { geo: GeoLocation };

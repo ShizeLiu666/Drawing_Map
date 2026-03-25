@@ -1,6 +1,9 @@
 import { APIProvider, Map, useMap } from '@vis.gl/react-google-maps';
 import { MapLegend } from './map/MapLegend';
+import { MarkingBanner } from './map/MarkingBanner';
+import { ParcelOverlay } from './map/ParcelOverlay';
 import { ProjectPin } from './map/ProjectPin';
+import { SeriesMarkers } from './map/SeriesMarkers';
 import type { Drawing, ProjectConfig } from '../types/drawing';
 import { useEffect } from 'react';
 
@@ -8,6 +11,12 @@ interface MapViewProps {
   project: ProjectConfig;
   drawings: Drawing[];
   selectedId: string | null;
+  activeSeries: string;
+  seriesColorMap: Record<string, string>;
+  onSelectDrawing: (id: string) => void;
+  manualMarkingMode: boolean;
+  onPlaceManualPin: (position: { lat: number; lng: number }) => void;
+  onCancelManualPin: () => void;
 }
 
 interface MapSelectionControllerProps {
@@ -56,8 +65,15 @@ export function MapView({
   project,
   drawings,
   selectedId,
+  activeSeries,
+  seriesColorMap,
+  onSelectDrawing,
+  manualMarkingMode,
+  onPlaceManualPin,
+  onCancelManualPin,
 }: MapViewProps) {
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? '';
+  const selectedDrawing = drawings.find((drawing) => drawing.id === selectedId) ?? null;
 
   return (
     <APIProvider apiKey={apiKey}>
@@ -74,11 +90,27 @@ export function MapView({
           mapTypeControl={false}
           streetViewControl={false}
           fullscreenControl={false}
+          onClick={(event: any) => {
+            if (!manualMarkingMode) return;
+            const latLng = event?.detail?.latLng;
+            if (latLng) {
+              onPlaceManualPin({ lat: latLng.lat, lng: latLng.lng });
+            }
+          }}
           style={{ width: '100%', height: '100%' }}
         >
           <ProjectPin />
+          <SeriesMarkers
+            drawings={drawings}
+            activeSeries={activeSeries}
+            selectedId={selectedId}
+            seriesColorMap={seriesColorMap}
+            onSelect={onSelectDrawing}
+          />
+          <ParcelOverlay drawing={selectedDrawing} seriesColorMap={seriesColorMap} />
           <MapSelectionController drawings={drawings} selectedId={selectedId} />
         </Map>
+        <MarkingBanner isActive={manualMarkingMode} onCancel={onCancelManualPin} />
         <MapLegend />
       </>
     </APIProvider>
